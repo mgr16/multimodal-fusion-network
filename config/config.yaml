@@ -1,22 +1,24 @@
+# Configuración final: heatmaps a resolución nativa (64px), BCE con pos_weight
+# automático y selección de mejor época por ROC-AUC de validación.
+
 seed: 42
 n_splits: 5
 use_group_kfold: false
-pos_weight: 1.0
 
 paths:
-  csv: 'data/processed/datos_para_cnn_etiquetas - datos_para_cnn.csv.csv'
+  csv: data/processed/players.csv
   heatmaps_dir: data/processed/heat_maps
   artifacts_dir: models
   reports_dir: reports
 
 image:
-  size: 224
+  size: 64            # resolución nativa de los heatmaps
   normalize: true
-  augment:
-    shift_pixels: 1
-    gaussian_blur_sigma: 0.5
+  blur_sigma: 0.5     # preprocesado determinista (train y eval)
+  augment:            # SOLO en train
+    shift_pixels: 2
     random_affine_degrees: 10
-    coarse_dropout_prob: 0.5
+    coarse_dropout_prob: 0.25
     mixup_alpha: 0.2
 
 training:
@@ -26,12 +28,19 @@ training:
   lr: 0.001
   weight_decay: 0.0001
   dropout: 0.5
-  label_smoothing: 0.1
   backbone: resnet18
+  pretrained: true
   clip_grad_norm: 1.0
-  scheduler: onecycle  # ['onecycle', 'reduce_on_plateau', 'none']
-  amp: false           # AMP solo en CUDA
+  scheduler: onecycle       # ['onecycle', 'reduce_on_plateau', 'none']
+  monitor: roc_auc          # métrica para mejor época y early stopping
+  early_stopping_patience: 12
+  amp: false                # AMP solo en CUDA
   compile: false
+
+loss:
+  type: bce                 # desbalance leve (59/81): BCE + pos_weight basta
+  pos_weight: auto          # neg/pos del fold de train
+  label_smoothing: 0.0
 
 features:
   numeric:
@@ -39,7 +48,7 @@ features:
     - Edad
     - PJ
     - Titular
-    - "90 s"
+    - 90s
     - Gls
     - Ass
     - xG
@@ -51,10 +60,6 @@ features:
     - PrgR
   categorical:
     - Posicion
-  drop:
-    - Gls_total
-
-loss:
-  type: focal_loss
+  drop: []
 
 threshold: 0.5

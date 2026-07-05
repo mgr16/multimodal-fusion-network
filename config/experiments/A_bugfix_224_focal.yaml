@@ -1,0 +1,68 @@
+# Experimento A: hiperparámetros ORIGINALES (224px, focal, label smoothing,
+# selección por val_loss) pero con el pipeline corregido. Sirve para aislar el
+# efecto de los bugfixes frente a reports antiguos (metrics_oof.json de enero).
+
+seed: 42
+n_splits: 5
+use_group_kfold: false
+
+paths:
+  csv: data/processed/players.csv
+  heatmaps_dir: data/processed/heat_maps
+  artifacts_dir: models
+  reports_dir: reports
+
+image:
+  size: 224
+  normalize: true
+  blur_sigma: 0.5
+  augment:
+    shift_pixels: 1
+    random_affine_degrees: 10
+    coarse_dropout_prob: 0.5
+    mixup_alpha: 0.2
+
+training:
+  device: mps
+  batch_size: 64
+  epochs: 60
+  lr: 0.001
+  weight_decay: 0.0001
+  dropout: 0.5
+  backbone: resnet18
+  pretrained: true
+  clip_grad_norm: 1.0
+  scheduler: onecycle
+  monitor: val_loss
+  early_stopping_patience: 10
+  amp: false
+  compile: false
+
+loss:
+  type: focal_loss
+  gamma: 2.0
+  alpha: 0.25
+  label_smoothing: 0.1
+  pos_weight: null
+
+features:
+  numeric:
+    - Min
+    - Edad
+    - PJ
+    - Titular
+    - 90s
+    - Gls
+    - Ass
+    - xG
+    - npxG
+    - xAG
+    - npxG+xAG
+    - PrgC
+    - PrgP
+    - PrgR
+  categorical:
+    - Posicion
+  drop: []
+
+threshold: 0.5

@@ -31,13 +31,12 @@ def compute_metrics(y, proba, pred):
     }
 
 
-essage = "Buscar umbral global que maximiza F1 usando columna 'proba'"
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preds", required=True, help="Ruta a preds.csv")
     ap.add_argument("--threshold", type=float, default=0.5, help="Umbral si no existe columna 'pred'")
-    ap.add_argument("--find_best_threshold", action="store_true", help=essage)
+    ap.add_argument("--find_best_threshold", action="store_true",
+                    help="Buscar umbral global que maximiza F1 usando columna 'proba'")
     ap.add_argument("--out_json", default="reports/metrics_global.json")
     args = ap.parse_args()
 

@@ -1,4 +1,9 @@
-import os, random, numpy as np, torch
+import os
+import random
+
+import numpy as np
+import torch
+
 
 def set_seed(seed: int) -> None:
     random.seed(seed)
@@ -6,4 +11,5 @@ def set_seed(seed: int) -> None:
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
     os.environ["PYTHONHASHSEED"] = str(seed)
-    torch.use_deterministic_algorithms(True)
+    # warn_only: en MPS algunos kernels no tienen variante determinista
+    torch.use_deterministic_algorithms(True, warn_only=True)

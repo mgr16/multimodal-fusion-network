@@ -4,7 +4,7 @@
     "Edad",
     "PJ",
     "Titular",
-    "90 s",
+    "90s",
     "Gls",
     "Ass",
     "xG",
@@ -13,13 +13,30 @@
     "npxG+xAG",
     "PrgC",
     "PrgP",
-    "PrgR"
+    "PrgR",
+    "Gls_xG_ratio",
+    "PrgP_PrgC_ratio",
+    "Gls_per90",
+    "Ass_per90",
+    "xG_per90",
+    "npxG_per90",
+    "xAG_per90",
+    "npxG+xAG_per90",
+    "PrgC_per90",
+    "PrgP_per90",
+    "PrgR_per90"
   ],
   "categorical": [
     "Posicion"
   ],
-  "drop": [
-    "Gls_total"
-  ],
-  "target": "Target"
+  "target": "Target",
+  "mode": "fusion",
+  "backbone": "resnet18",
+  "emb_cardinalities": {
+    "Posicion": 5
+  },
+  "heatmap_mean": 0.4550870494650943,
+  "heatmap_std": 0.14844058390401033,
+  "image_size": 64,
+  "threshold_fold": 0.525
 }

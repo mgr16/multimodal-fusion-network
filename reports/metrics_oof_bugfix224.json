@@ -1,0 +1,32 @@
+{
+  "n_repeats": 1,
+  "n_samples": 140,
+  "mean": {
+    "roc_auc": 0.6779661016949152,
+    "pr_auc": 0.6105283237660121,
+    "brier": 0.2324327528476715,
+    "f1_at_0.5": 0.0,
+    "accuracy_at_0.5": 0.5785714285714286,
+    "f1_lofo_threshold": 0.6
+  },
+  "std": {
+    "roc_auc": 0.0,
+    "pr_auc": 0.0,
+    "brier": 0.0,
+    "f1_at_0.5": 0.0,
+    "accuracy_at_0.5": 0.0,
+    "f1_lofo_threshold": 0.0
+  },
+  "per_repeat": [
+    {
+      "roc_auc": 0.6779661016949152,
+      "pr_auc": 0.6105283237660121,
+      "brier": 0.2324327528476715,
+      "f1_at_0.5": 0.0,
+      "accuracy_at_0.5": 0.5785714285714286,
+      "f1_lofo_threshold": 0.6,
+      "n": 140,
+      "repeat": 0
+    }
+  ]
+}

@@ -1,7 +1,6 @@
-# placeholder for EarlyStopping, Checkpoint, LR schedulers
-
-# src/train/callbacks.py
 class EarlyStopping:
+    """Para el entrenamiento cuando la métrica monitorizada deja de mejorar."""
+
     def __init__(self, patience=10, mode="max"):
         self.patience = int(patience)
         self.mode = mode

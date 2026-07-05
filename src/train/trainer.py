@@ -1,12 +1,14 @@
 import importlib.util
+import math
 from dataclasses import dataclass
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
 import torch
 from torch.utils.tensorboard import SummaryWriter
 
 from .engine import Engine
 from .callbacks import EarlyStopping
+from .metrics import all_classification_metrics
 
 
 @dataclass
@@ -17,6 +19,7 @@ class TrainerConfig:
     clip_grad_norm: float = 1.0
     mixup_alpha: float = 0.0
     early_stopping_patience: int = 10
+    monitor: str = "val_loss"  # "val_loss" (min) o cualquier métrica de all_classification_metrics (max)
     log_dir: Optional[str] = None
     use_wandb: bool = False
     use_mlflow: bool = False
@@ -29,7 +32,7 @@ class Trainer:
         optimizer: torch.optim.Optimizer,
         loss_fn: torch.nn.Module,
         cfg: TrainerConfig,
-        scheduler: Optional[torch.optim.lr_scheduler._LRScheduler] = None,
+        scheduler=None,
         run_name: Optional[str] = None,
     ):
         self.cfg = cfg
@@ -43,24 +46,22 @@ class Trainer:
             mixup_alpha=cfg.mixup_alpha,
         )
         self.scheduler = scheduler
-        self.early_stopper = EarlyStopping(patience=cfg.early_stopping_patience, mode="min")
+        self.monitor = cfg.monitor
+        self.monitor_mode = "min" if cfg.monitor == "val_loss" else "max"
+        self.early_stopper = EarlyStopping(patience=cfg.early_stopping_patience, mode=self.monitor_mode)
         self.writer = SummaryWriter(log_dir=cfg.log_dir) if cfg.log_dir else None
         self.run_name = run_name or "run"
         self.wandb = self._init_wandb()
         self.mlflow = self._init_mlflow()
 
     def _init_wandb(self):
-        if not self.cfg.use_wandb:
-            return None
-        if importlib.util.find_spec("wandb") is None:
+        if not self.cfg.use_wandb or importlib.util.find_spec("wandb") is None:
             return None
         import wandb
         return wandb
 
     def _init_mlflow(self):
-        if not self.cfg.use_mlflow:
-            return None
-        if importlib.util.find_spec("mlflow") is None:
+        if not self.cfg.use_mlflow or importlib.util.find_spec("mlflow") is None:
             return None
         import mlflow
         return mlflow
@@ -77,31 +78,38 @@ class Trainer:
                 if isinstance(v, (int, float)):
                     self.mlflow.log_metric(k, v, step=step)
 
+    def _monitored_value(self, metrics: Dict[str, Any]) -> float:
+        v = metrics.get(self.monitor)
+        if v is None or (isinstance(v, float) and math.isnan(v)):
+            # fallback defensivo: sin métrica válida se monitoriza la pérdida
+            return metrics["val_loss"] if self.monitor_mode == "min" else -metrics["val_loss"]
+        return float(v)
+
     def fit(self, train_loader, val_loader) -> Dict[str, Any]:
         best_state = None
-        best_loss = float("inf")
+        best_value = None
+        best_epoch = -1
 
         for epoch in range(self.cfg.epochs):
             train_loss, _, _ = self.engine.run_epoch(train_loader, train=True, scheduler=self.scheduler)
             val_loss, probs, ys = self.engine.run_epoch(val_loader, train=False)
 
-            if isinstance(self.scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
-                self.scheduler.step(val_loss)
-
-            try:
-                from .metrics import all_classification_metrics
-                metrics = all_classification_metrics(ys, probs, threshold=0.5)
-            except Exception:
-                metrics = {}
-
+            metrics = all_classification_metrics(ys, probs, threshold=0.5)
             metrics.update({"train_loss": train_loss, "val_loss": val_loss})
             self._log_metrics(metrics, step=epoch)
 
-            if val_loss < best_loss:
-                best_loss = val_loss
-                best_state = {k: v.detach().cpu() for k, v in self.engine.model.state_dict().items()}
+            monitored = self._monitored_value(metrics)
+            if isinstance(self.scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
+                self.scheduler.step(monitored)
 
-            if not self.early_stopper.step(val_loss) and self.early_stopper.should_stop():
+            improved = self.early_stopper.step(monitored)
+            if improved:
+                best_value = monitored
+                best_epoch = epoch
+                best_state = {k: v.detach().cpu().clone() for k, v in self.engine.model.state_dict().items()}
+            if self.early_stopper.should_stop():
                 break
 
-        return {"best_state": best_state, "best_loss": best_loss}
+        if self.writer:
+            self.writer.close()
+        return {"best_state": best_state, "best_value": best_value, "best_epoch": best_epoch}

@@ -3,27 +3,34 @@ requires = ["setuptools", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "multimodal-project"
-version = "0.1.0"
+name = "posas"
+version = "0.2.0"
 authors = [
-  { name = "Marco", email = "" },
+  { name = "Marco García" },
 ]
-description = "Clasificación multimodal (heatmaps + tabular) con PyTorch"
+description = "Multimodal binary classification of football players (positional heatmaps + season stats) with PyTorch"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 dependencies = [
-  "torch",
-  "torchvision",
-  "numpy",
-  "pandas",
-  "scikit-learn",
-  "pyyaml",
-  "opencv-python",
-  "matplotlib",
-  "tensorboard",
-  "pillow",
+  "torch>=2.4",
+  "torchvision>=0.19",
+  "numpy>=1.26",
+  "pandas>=2.0",
+  "scikit-learn>=1.4",
+  "pyyaml>=6.0",
+  "opencv-python>=4.9",
+  "matplotlib>=3.8",
+  "tensorboard>=2.15",
+  "pillow>=10.0",
 ]
 
 [project.optional-dependencies]
-full = ["shap", "optuna", "rich"]
+dev = ["pytest>=8.0"]
+hpo = ["optuna>=3.6"]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

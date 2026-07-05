@@ -1,0 +1,18 @@
+# Artefactos de entrenamiento (regenerables con scripts/train.py)
+models/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# macOS
+.DS_Store
+
+# Editores
+.vscode/
+.idea/

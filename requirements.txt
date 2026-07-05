@@ -1,14 +1,14 @@
-torch
-torchvision
-numpy
-pandas
-scikit-learn
-pyyaml
-opencv-python
-matplotlib
-tensorboard
-pillow
-# optional
-shap
-optuna
-rich
+torch==2.12.1
+torchvision==0.27.1
+numpy==2.5.1
+pandas==3.0.3
+scikit-learn==1.9.0
+pyyaml==6.0.3
+opencv-python==5.0.0.93
+matplotlib==3.11.0
+tensorboard==2.21.0
+pillow==12.3.0
+
+# dev / opcional
+pytest==9.1.1
+# optuna   # solo para scripts/optuna_search.py
