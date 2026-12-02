@@ -80,6 +80,20 @@ def main():
     print(f"Shapes encontradas: {shapes}")
     if missing_files:
         print(f"[ADVERTENCIA] Faltan {len(missing_files)} heatmaps (primeros 10): {missing_files[:10]}")
+
+    # Comprobación inversa: ficheros en disco que ningún jugador referencia.
+    # Sin esto, un heatmap huérfano (p.ej. un jugador retirado del CSV) pasa
+    # inadvertido indefinidamente: el bucle de arriba solo mira CSV -> disco.
+    referenced = set()
+    for fname in df["heatmap_filename"].astype(str):
+        referenced.add(fname)
+        referenced.add(fname.replace(".jpg", ".npy"))
+    on_disk = {f for f in os.listdir(hm_dir) if f.endswith((".npy", ".jpg"))}
+    orphans = sorted(on_disk - referenced)
+    print(f"Heatmaps en disco: {len(on_disk)} | referenciados por el CSV: {len(df)}")
+    if orphans:
+        print(f"[ADVERTENCIA] {len(orphans)} heatmaps sin fila en el CSV "
+              f"(primeros 10): {orphans[:10]}")
     if n_px:
         mean = vals_sum / n_px
         std = float(np.sqrt(max(vals_sq / n_px - mean ** 2, 0.0)))

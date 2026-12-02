@@ -216,7 +216,10 @@ PYTHONPATH=. pytest tests/ -q
 
 The suite includes regression tests for every bug fixed in the 2026-07 overhaul
 (eval-time augmentation, scaler bypass, focal loss with soft targets, train/serve
-normalization skew). CI runs on every push (`.github/workflows/ci.yml`).
+normalization skew), plus `tests/test_dataset_integrity.py`, which asserts a 1:1
+correspondence between the 140 CSV rows and the 140 heatmaps on disk — in both
+directions, so an orphan `.npy` fails the build. CI runs on every push
+(`.github/workflows/ci.yml`).
 
 ## Data & artifact versioning
 
