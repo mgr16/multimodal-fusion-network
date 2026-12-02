@@ -8,7 +8,7 @@ version = "0.2.0"
 authors = [
   { name = "Marco García" },
 ]
-description = "Multimodal binary classification of football players (positional heatmaps + season stats) with PyTorch"
+description = "Predicting world-class performance in football from positional heatmaps + season stats (multimodal PyTorch)"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"

@@ -1,20 +1,80 @@
-# POSAS — Multimodal football player classification
+# POSAS — Was this player world-class?
 
-Binary classification of football players (`Target` ∈ {0, 1}) from two modalities:
+POSAS predicts a judgment that statistics alone do not capture: whether a
+footballer performed at a **world-class level** in the 2023-24 season. It
+learns from two modalities:
 
-- **Positional heatmaps**: 64×64 grayscale occupancy maps (`data/processed/heat_maps/*.npy`), one per player.
+- **Positional heatmaps**: 64×64 grayscale occupancy maps (`data/processed/heat_maps/*.npy`), one per player — where he occupied the pitch all season.
 - **Season statistics**: FBref-style tabular features (minutes, goals, xG, progressive actions, …) in `data/processed/players.csv`.
 
-The dataset contains **140 players** (81 negative / 59 positive).
+The dataset contains **140 players** from six elite European squads: 59
+world-class (`Target = 1`) and 81 not (`Target = 0`).
 
-> **TODO (dataset owner):** document the exact criterion that defines `Target`.
-> Every downstream conclusion depends on it.
+## The target
+
+`Target = 1` means **the player performed at a world-class level during the
+2023-24 season**. `Target = 0` means he did not.
+
+This is an **expert judgment, not a formula**, and deliberately not reducible to
+the columns of `players.csv`. The contribution of some elite players is
+invisible in volume metrics: a deep-lying midfielder who dictates the game —
+Busquets at his peak is the canonical example — tops no chart for goals,
+assists, distance covered or tackles, yet his role is decisive. Any rule written
+on top of the stat columns would label such a player 0, which is precisely the
+mistake this dataset exists to measure.
+
+**Provenance.** Labels were assigned by the dataset owner (Marco García) from
+his own observation of the 2023-24 season, *informed by* but not *derived from*
+external references (Ballon d'Or and UEFA Team of the Year shortlists,
+specialist press, market value). No external list defines the label and no
+written rubric was followed. There is a single annotator, so no
+inter-annotator agreement can be reported and the noise floor of the label is
+unmeasured — the honest upper bound on any model here is unknown.
+
+**Scope.** The judgment is about *that season*, not about career peak: a player
+who was world-class years earlier and is past it is labeled 0. A season cut
+short by injury is judged on the level shown rather than on accumulated output —
+Courtois, one appearance and 90 minutes, is labeled 1.
+
+**What the negative class is.** Every player in the dataset already belongs to a
+top squad (Manchester City, Arsenal, Barcelona, Real Madrid, Inter, PSG), so
+`Target = 0` does **not** mean "a weak footballer". It means "not world-class by
+this standard, among players who are already at the top of the European game".
+
+| Position | `Target = 1` | `Target = 0` |
+|---|---|---|
+| Goalkeeper (`PO`) | 4 | 10 |
+| Defender (`DF`) | 22 | 29 |
+| Midfielder (`CC`) | 17 | 21 |
+| Forward (`DL`) | 16 | 21 |
+| **All** | **59** | **81** |
+
+### The target is not a proxy for playing time
+
+Minutes correlate with the label — unsurprising at clubs where the best players
+start — but they do not define it:
+
+- `Titular` (starts) *alone* separates the classes with ROC-AUC **0.863**, close
+  to the **0.888** of the full logistic regression on 25 features.
+- The best possible single threshold on `Titular`, tuned on the entire dataset
+  with no cross-validation, still misclassifies **25 of 140** players (82%
+  accuracy) — about the same as the honest out-of-fold accuracy of the best
+  model (81.6%).
+- The disagreements run in both directions: **11 players labeled 1 played under
+  2,000 minutes** (Courtois, Militão, Fort, De Bruyne, Cubarsí, Stones, Pedri,
+  …), while **18 players with 25 or more starts are labeled 0** (Sommer, Raya,
+  Akanji, Darmian, Acerbi, Nacho, Chouaméni, …).
+
+Those ~25 players are where the problem actually lives. Predicting "regular
+starter at an elite club" is easy and is most of what the current models do;
+the Busquets cases are the remainder, and capturing them is the reason the
+positional heatmaps are in the dataset at all.
 
 ## Pipeline at a glance
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pipeline-dark.svg">
-  <img alt="POSAS pipeline: players.csv (season stats) and 64×64 heatmaps enter a repeated stratified 5×5 CV; each fold fits leakage-free tabular and heatmap preprocessing, trains a gated CNN+MLP fusion model and leaves out-of-fold predictions; OOF metrics use leave-one-fold-out thresholds and inference averages the five fold models." src="docs/pipeline-light.svg" width="860">
+  <img alt="POSAS pipeline: players.csv (season stats, labeled world-class or not for 2023-24) and 64×64 heatmaps enter a repeated stratified 5×5 CV; each fold fits leakage-free tabular and heatmap preprocessing, trains a gated CNN+MLP fusion model and leaves out-of-fold predictions; OOF metrics use leave-one-fold-out thresholds and inference averages the five fold models." src="docs/pipeline-light.svg" width="860">
 </picture>
 
 The diagram is generated by `docs/make_pipeline_svg.py` (regenerate it if the
@@ -38,13 +98,19 @@ predictions, never on the fold being scored).
 **Takeaways at n = 140:**
 
 1. The signal is predominantly **tabular**. A plain logistic regression on the
-   scaled features is the best model and should be the reference.
+   scaled features is the best model and should be the reference — but most of
+   that signal is playing time (see
+   [The target is not a proxy for playing time](#the-target-is-not-a-proxy-for-playing-time)),
+   so 0.888 is a weaker result than it looks: it is close to what a threshold on
+   `Titular` achieves by itself.
 2. The heatmaps carry real signal on their own (AUC 0.75 ≫ 0.5 chance), but the
    gated fusion fails to combine modalities: it performs like the image branch
    alone and clearly below its own tabular branch (0.75 vs 0.85).
 3. If the multimodal direction matters, the way forward is **more data** and/or
    a simpler combination (e.g., stacking the CNN's OOF probability as one extra
    feature into the logistic model) — not a bigger end-to-end network.
+4. The metric that would actually show progress is accuracy on the ~25 players
+   whose label disagrees with their playing time. Aggregate AUC hides them.
 
 `reports/figures/gradcam.png` shows what the CNN attends to
 (`scripts/gradcam.py`, computed on validation players only).

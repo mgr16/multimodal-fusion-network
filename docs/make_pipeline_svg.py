@@ -112,8 +112,8 @@ def build(theme_name):
     s.text(48, 67, "players.csv — season stats (FBref)", size=13, weight=600)
     s.text(32, 92, "14 numeric features: Min, 90s, Gls, xG, PrgC, …", size=12, fill=t["sec"])
     s.text(32, 111, "+ Posicion (categorical)", size=12, fill=t["sec"])
-    s.rect(32, 124, 104, 21, fill=t["chip_bg"], rx=4)
-    s.text(84, 138.5, "Target " + "∈" + " {0,1}", size=11, fill=t["chip_fg"],
+    s.rect(32, 124, 236, 21, fill=t["chip_bg"], rx=4)
+    s.text(150, 138.5, "Target = world-class in 2023-24", size=11, fill=t["chip_fg"],
            anchor="middle", mono=True)
 
     s.rect(428, 40, 416, 120, fill=t["wash_green"], stroke=t["border"])
